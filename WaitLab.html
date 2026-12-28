@@ -1,0 +1,44 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WaitLab • Adnan Alam</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1050px;background:#102e31;color:#f7f4df;font:16px system-ui}header,nav,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}header{font:700 14px monospace;letter-spacing:2px}h1{font-size:clamp(30px,5vw,64px);letter-spacing:-.05em;line-height:1.05;margin:35px 0 12px}i{color:#ffe172;font-style:normal}section{background:#f8f5e9;color:#123434;border-radius:22px;padding:clamp(15px,3vw,32px);margin:20px 0}small{font:bold 12px monospace;letter-spacing:1px}button{cursor:pointer;border:1px solid #adbfaf;background:transparent;color:inherit;font:bold 14px system-ui;padding:10px 14px;border-radius:24px}button:hover,button.active{background:#123434;color:white}input{width:100%;accent-color:#007763;cursor:pointer;margin:18px 0}.track{display:flex;margin:20px 0 8px;gap:2px}.track div{border-left:3px solid #153537;text-align:center;background:#f9b16a;padding:20px 0;font-weight:bold;overflow:hidden;border-radius:1px 8px 8px 1px}.track div:nth-child(odd){background:#69d9bc}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0 10px}.cards b{display:block;font-size:clamp(22px,4vw,44px);letter-spacing:-.04em}p{line-height:1.55}article{padding:15px;border:1px dashed #9caeab;border-radius:16px}summary{cursor:pointer;color:#ffe172}#answer{background:#ffe172;color:#153537;padding:14px;border-radius:10px}footer{margin:25px 0;color:#b9d0c4;font-size:13px}@media(max-width:550px){.cards{grid-template-columns:1fr}.cards article{display:flex;align-items:center;justify-content:space-between}.track div{font-size:11px}}
+</style>
+<header><i>WAITLAB / 14</i><span>ADNAN ALAM</span></header>
+<h1>Six buses an hour.<br><i>Why does it feel like fewer?</i></h1>
+<p>Try cutting the average wait to five minutes without adding a bus. Slide the departures closer together or spread them evenly.</p>
+<section>
+<nav><small>ONE HOUR • SIX DEPARTURES</small><div><button id=even>Even</button> <button id=bunch>Bunched</button></div></nav>
+<div class=track id=track></div>
+<div class=row><small>00 MIN</small><span id=gaps></span><small>60 MIN</small></div>
+<input id=range aria-label="Bunching in minutes" type=range min=0 max=9 value=8>
+<div class=row><small>EVEN SERVICE</small><small>MORE BUNCHING</small></div>
+<div class=cards aria-live=polite>
+<article>Average wait<b id=mean></b></article><article>Wait over 10 min<b id=tail></b></article><article>Longest gap<b id=long></b></article></div>
+<p id=answer></p>
+<label for=arrival><b>Try your commute</b> · Arrive at minute <output id=minute></output></label>
+<input type=range id=arrival min=0 max=59 value=3>
+<div id=ride aria-live=polite></div>
+</section>
+<details><summary>How the calculation works</summary><p>The first bus leaves at minute zero. Six gaps alternate between 10 − k and 10 + k minutes. The route repeats at minute 60. For a random arrival, a gap of g minutes has probability g/60 and mean wait g/2. Add g²/120 over all six gaps. For waits over ten minutes, add max(g − 10, 0)/60 instead. The commute slider assumes you catch a bus if you arrive exactly at departure.</p><p>Uniform arrivals, unlimited seats and a fixed repeating schedule. Real passengers may time their journeys. This model does not estimate actual Delhi transit performance.</p></details>
+<footer>Synthetic timetable · Python + JavaScript · AI-assisted portfolio study</footer>
+<script>
+const el=id=>document.getElementById(id);
+function model(k,t){
+ const gaps=Array.from({length:6},(_,i)=>10+(i%2?k:-k));
+ const sum=f=>gaps.reduce((a,g)=>a+f(g),0);
+ let next=0;for(let g of gaps){if(next>=t)break;next+=g}
+ return {gaps,next,mean:sum(g=>g*g)/120,tail:sum(g=>Math.max(g-10,0))/60}
+}
+function show(){
+ const k=+el('range').value,t=+el('arrival').value;
+ const {gaps,next,mean,tail}=model(k,t);
+ el('track').innerHTML=gaps.map(g=>'<div style="flex:'+g+'">'+(g>=4?g:'')+'</div>').join('');
+ el('gaps').textContent=k?(10-k)+' / '+(10+k)+' min gaps':'10 min gaps';
+ el('mean').textContent=mean.toFixed(2)+' min';el('tail').textContent=(tail*100).toFixed(0)+'%';el('long').textContent=(10+k)+' min';
+ el('answer').textContent=k?((mean-5)*1000/60).toFixed(1)+' extra passenger-hours per 1,000 trips compared with even spacing. '+(50+5*k)+'% of random arrivals land in the longer gaps.':'Minimum average wait reached. All six gaps are equal.';
+ el('minute').textContent=t;el('ride').textContent='Next bus at minute '+next+' • Your wait is '+(next-t)+' min.';
+ el('even').className=k===0?'active':'';el('bunch').className=k===8?'active':'';
+}
+el('range').oninput=el('arrival').oninput=show;
+el('even').onclick=()=>{el('range').value=0;show()};
+el('bunch').onclick=()=>{el('range').value=8;show()};show()
+</script></html>
